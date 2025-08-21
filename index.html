@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>WebAR Fullscreen</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/mayognaise/aframe-touch-rotate-component/dist/aframe-touch-rotate-component.min.js"></script>
+
+  <style>
+    html, body {
+      margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%;
+    }
+
+    a-scene {
+      width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1;
+    }
+
+    #playOnceBtn {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90px; height: 90px;
+      background: url('../icons/play-icon.png') center center no-repeat;
+      background-size: contain;
+      z-index: 3;
+      cursor: pointer;
+      display: none;
+    }
+
+    #langMenu {
+      position: fixed;
+      background-color: rgba(0, 0, 0, 0.8);
+      border-radius: 10px;
+      padding: 10px;
+      z-index: 1000;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #langMenu button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    #langMenu button:hover {
+      color: yellow;
+    }
+
+    .control-buttons {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: auto;
+    }
+
+    .button-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px; /* فاصله یکنواخت بین آیکون‌ها */
+      align-items: center;
+    }
+
+    .icon-button {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      background-color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-button img {
+      width: 38px;
+      height: 38px;
+    }
+
+    .icon-button-2 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .icon-button-2 img {
+      width: 120px;
+      height: 38px;
+    }
+
+    .business-card-button {
+      width: auto;
+      height: auto;
+    }
+
+    .top-logo {
+      position: absolute;
+      top: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+    }
+
+    .top-logo img {
+      max-height: 40px;
+      height: auto;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-logo">
+    <img src="logo.png" alt="Logo" />
+  </div>
+
+  <div id="playOnceBtn"></div>
+
+  <div class="control-buttons">
+    <div class="button-row">
+      <div class="icon-button" id="formButton">
+        <img src="../icons/avi.png" alt="Form">
+      </div>
+
+      <div class="icon-button" onclick="downloadCurrentVideo()">
+        <img src="../icons/dan.png" alt="Download">
+      </div>
+
+      <div class="icon-button-2 business-card-button" id="cardButton">
+        <img src="../icons/card.png" alt="Card">
+      </div>
+
+      <div class="icon-button" id="langButton">
+        <img src="../icons/lang.png" alt="Lang">
+      </div>
+    </div>
+  </div>
+
+  <div id="langMenu">
+    <button data-lang="en">English</button>
+    <button data-lang="fr">Français</button>
+    <button data-lang="de">Deutsch</button>
+    <button data-lang="es">Español</button>
+    <button data-lang="3d">3D Model</button>
+  </div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./target.mind; filterMinCF: 0.1; filterBeta: 10; warmupTolerance: 45"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+    <a-assets>
+      <video id="myVideo" loop webkit-playsinline crossorigin="anonymous"></video>
+      <img id="videoThumbnail" src=".../icons/thumbnail.jpg">
+      <a-asset-item id="model1" src="model1.glb"></a-asset-item>
+      <a-asset-item id="model2" src="model2.glb"></a-asset-item>
+      <a-asset-item id="model3" src="model3.glb"></a-asset-item>
+      <a-asset-item id="model4" src="model4.glb"></a-asset-item>
+      <a-asset-item id="model5" src="model5.glb"></a-asset-item>
+      <a-asset-item id="model6" src="model6.glb"></a-asset-item>
+      <a-asset-item id="model7" src="model7.glb"></a-asset-item>
+      <a-asset-item id="model8" src="model8.glb"></a-asset-item>
+      <a-asset-item id="model9" src="model9.glb"></a-asset-item>
+      <a-asset-item id="model10" src="model10.glb"></a-asset-item>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-entity id="dynamic-targets"></a-entity>
+  </a-scene>
+
+  <script>
+    const MAX_TARGETS = 10;
+    const currentLangDefault = "fr";
+    const video = document.querySelector("#myVideo");
+    const sceneEl = document.querySelector("a-scene");
+    const dynamicContainer = document.getElementById("dynamic-targets");
+
+    const playOnceBtn = document.getElementById("playOnceBtn");
+    const langButton = document.getElementById("langButton");
+    const langMenu = document.getElementById("langMenu");
+    const langButtons = langMenu.querySelectorAll("button");
+
+    const formBtn = document.querySelector("#formButton");
+    const cardBtn = document.querySelector("#cardButton");
+
+    let user_started = false;
+    let targetIndex = null;
+    let currentVideoPlane = null;
+    let currentThumbPlane = null;
+    let currentModel = null;
+    let currentLang = currentLangDefault;
+
+    let businessLinks = [];
+    let formLinks = [];
+
+    for (let i = 0; i < MAX_TARGETS; i++) {
+      const entity = document.createElement("a-entity");
+      entity.setAttribute("id", `target${i}`);
+      entity.setAttribute("mindar-image-target", `targetIndex: ${i}`);
+
+      const thumb = document.createElement("a-image");
+      thumb.setAttribute("id", `thumbPlane${i}`);
+      thumb.setAttribute("src", "#videoThumbnail");
+      thumb.setAttribute("position", "0 0 0");
+      thumb.setAttribute("visible", "false");
+
+      const videoPlane = document.createElement("a-video");
+      videoPlane.setAttribute("id", `videoPlane${i}`);
+      videoPlane.setAttribute("src", "#myVideo");
+      videoPlane.setAttribute("position", "0 0 0");
+      videoPlane.setAttribute("rotation", "0 0 0");
+      videoPlane.setAttribute("visible", "false");
+
+      const model = document.createElement("a-entity");
+      model.setAttribute("id", `model${i}`);
+      model.setAttribute("gltf-model", `#model${i+1}`);
+      model.setAttribute("position", "0 0 0.5");
+      model.setAttribute("scale", "0.01 0.01 0.01");
+      model.setAttribute("visible", "false");
+      model.setAttribute("touch-rotate", "speed: 1");
+
+      entity.appendChild(thumb);
+      entity.appendChild(videoPlane);
+      entity.appendChild(model);
+      dynamicContainer.appendChild(entity);
+    }
+
+    video.addEventListener("loadedmetadata", () => {
+      const aspect = video.videoWidth / video.videoHeight;
+      if (currentVideoPlane && currentThumbPlane) {
+        currentVideoPlane.setAttribute("width", 1.7);
+        currentVideoPlane.setAttribute("height", 1.7 / aspect);
+        currentThumbPlane.setAttribute("width", 1.7);
+        currentThumbPlane.setAttribute("height", 1.7 / aspect);
+      }
+    });
+
+    sceneEl.addEventListener("targetFound", async (e) => {
+      const anchor = e.detail?.anchor;
+      targetIndex = anchor?.targetIndex ?? 0;
+
+      currentVideoPlane = document.querySelector(`#videoPlane${targetIndex}`);
+      currentThumbPlane = document.querySelector(`#thumbPlane${targetIndex}`);
+
+      if (!user_started) {
+        const path = `./video${targetIndex + 1}-${currentLang}.mp4`;
+        await setVideoSrc(path);
+        currentThumbPlane.setAttribute("visible", true);
+        playOnceBtn.style.display = "block";
+      } else {
+        currentVideoPlane.setAttribute("visible", true);
+        video.play();
+      }
+
+      currentModel = document.querySelector(`#model${targetIndex}`);
+      updateLinkButtons(targetIndex);
+      if (currentLang === "3d" && currentModel) {
+        currentVideoPlane.setAttribute("visible", false);
+        currentThumbPlane.setAttribute("visible", false);
+        currentModel.setAttribute("visible", true);
+      }
+    });
+
+    sceneEl.addEventListener("targetLost", () => {
+      video.pause();
+      if (currentVideoPlane && currentThumbPlane) {
+        currentVideoPlane.setAttribute("visible", false);
+        currentThumbPlane.setAttribute("visible", false);
+      }
+      langMenu.style.display = "none";
+      if (currentModel) {
+        currentModel.setAttribute("visible", false);
+      }
+    });
+
+    playOnceBtn.addEventListener("click", async () => {
+      try {
+        video.muted = false;
+        video.currentTime = 0;
+        await video.play();
+        user_started = true;
+        currentThumbPlane.setAttribute("visible", false);
+        currentVideoPlane.setAttribute("visible", true);
+        playOnceBtn.style.display = "none";
+      } catch (e) {
+        alert("پخش ویدیو ممکن نیست: " + e);
+      }
+    });
+
+    langButton.addEventListener("click", () => {
+      if (langMenu.style.display === "flex") {
+        langMenu.style.display = "none";
+      } else {
+        const rect = langButton.getBoundingClientRect();
+        langMenu.style.left = `${rect.left - 80}px`;
+        langMenu.style.top = `${rect.top - 100 - langMenu.offsetHeight}px`;
+        langMenu.style.display = "flex";
+      }
+    });
+
+    langButtons.forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const lang = btn.getAttribute("data-lang");
+        if (lang === "3d") {
+          currentLang = "3d";
+          if (currentModel) {
+            video.pause();
+            currentVideoPlane.setAttribute("visible", false);
+            currentThumbPlane.setAttribute("visible", false);
+            currentModel.setAttribute("visible", true);
+          }
+          langMenu.style.display = "none";
+          return;
+        }
+
+        const path = `./video${targetIndex + 1}-${lang}.mp4`;
+        try {
+          await setVideoSrc(path);
+          currentLang = lang;
+          video.play();
+        } catch {
+          alert(`ویدیویی برای زبان "${lang}" موجود نیست.`);
+        }
+        langMenu.style.display = "none";
+      });
+    });
+
+    async function setVideoSrc(path) {
+      try {
+        const res = await fetch(path, { method: "HEAD" });
+        if (!res.ok) throw new Error("Not Found");
+        video.pause();
+        video.setAttribute("src", path);
+        video.load();
+      } catch (err) {
+        throw err;
+      }
+    }
+
+    function downloadCurrentVideo() {
+      const videoEl = document.querySelector("video");
+      if (videoEl && videoEl.src) {
+        const link = document.createElement("a");
+        link.href = videoEl.src;
+        link.download = videoEl.src.split('/').pop();
+        link.click();
+      }
+    }
+
+    function normalizeUrl(url) {
+      if (!url) return "";
+      url = url.trim();
+      if (!/^https?:\/\//i.test(url)) {
+        url = "https://" + url;
+      }
+      return url;
+    }
+
+    function updateLinkButtons(index) {
+      const formLink = formLinks[index] ? normalizeUrl(formLinks[index]) : "";
+      const cardLink = businessLinks[index] ? normalizeUrl(businessLinks[index]) : "";
+      formBtn.style.opacity = formLink ? 1 : 0.4;
+      formBtn.onclick = formLink ? () => window.open(formLink, '_blank') : null;
+      cardBtn.style.opacity = cardLink ? 1 : 0.4;
+      cardBtn.onclick = cardLink ? () => window.open(cardLink, '_blank') : null;
+    }
+
+    async function loadLinks() {
+      try {
+        const [businessText, formText] = await Promise.all([
+          fetch("business_links.txt").then(res => res.text()),
+          fetch("form_links.txt").then(res => res.text())
+        ]);
+        businessLinks = JSON.parse(businessText);
+        formLinks = JSON.parse(formText);
+      } catch (e) {
+        console.error("Failed to load Links", e);
+        businessLinks = [];
+        formLinks = [];
+      }
+    }
+
+    loadLinks();
+  </script>
+</body>
+</html>
